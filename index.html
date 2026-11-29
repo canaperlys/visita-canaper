@@ -327,7 +327,8 @@
     const st = b64url(crypto.getRandomValues(new Uint8Array(16)));
     ls.set("pkce", { v, st, sin: $("siniestro").value });
     const p = new URLSearchParams({ client_id: CFG.clientId, response_type: "code", redirect_uri: REDIRECT, scope: SCOPES,
-      code_challenge: ch, code_challenge_method: "S256", state: st, response_mode: "query" });
+      code_challenge: ch, code_challenge_method: "S256", state: st, response_mode: "query",
+      prompt: "select_account" });   // pregunta siempre qué cuenta usar (no la que tenga recordada el iPhone)
     location.assign(AUTH + "/authorize?" + p);
   }
   async function pedirToken(params) {
@@ -363,7 +364,7 @@
     try { return (await pedirToken({ grant_type: "refresh_token", refresh_token: t.r })).a; }
     catch (e) { if (navigator.onLine) ls.del("tok"); return null; }   // sesion caducada: hay que volver a entrar
   }
-  function salir() { ls.del("tok"); pintarCuenta(); pintarEstado(); toast("Sesión cerrada"); }
+  function salir() { ls.del("tok"); pintarCuenta(); pintarEstado(); toast("Sesión cerrada. Al entrar podrás elegir la cuenta"); }
 
   // ---------- subir a OneDrive ----------
   const rutaGraph = (sin, ruta) => [CFG.carpeta, sin].concat(ruta.split("/")).map(encodeURIComponent).join("/");
