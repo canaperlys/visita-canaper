@@ -1,0 +1,491 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Visita Canaper</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Visita">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#a3161d">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+  /* App de una columna para el iPhone: cabecera con estado de envío, nº de siniestro y cuatro bloques de captura */
+  :root {
+    --bg: #f7f7f8; --card: #ffffff; --fg: #1c1d21; --muted: #646b76; --line: #dde0e5;
+    --accent: #a3161d; --accent-fg: #ffffff; --soft: #f9e7e8;
+    --ok: #17794a; --ok-bg: #e3f4ea; --warn: #8a5a00; --warn-bg: #fff3d6; --err: #b3261e; --err-bg: #fde8e6;
+    --f: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) { :root {
+    --bg: #121315; --card: #1c1e22; --fg: #eceef1; --muted: #a0a6b0; --line: #30333a;
+    --accent: #e0474e; --accent-fg: #ffffff; --soft: #3a1d20;
+    --ok: #5fd39a; --ok-bg: #173226; --warn: #f2c56b; --warn-bg: #352a12; --err: #ff8a80; --err-bg: #3b1a18;
+    color-scheme: dark; } }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; }
+  body { background: var(--bg); color: var(--fg); font: 16px/1.45 var(--f);
+    padding: env(safe-area-inset-top, 0px) max(14px, env(safe-area-inset-right, 0px)) calc(env(safe-area-inset-bottom, 0px) + 24px) max(14px, env(safe-area-inset-left, 0px)); }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 0 8px; }
+  header h1 { margin: 0; font-size: 1.25rem; letter-spacing: -.01em; }
+  header h1 span { color: var(--accent); }
+  .cuenta { font-size: .8rem; color: var(--muted); text-align: right; min-width: 0; }
+  .cuenta button { margin-top: 2px; }
+  .estado { border-radius: 12px; padding: 10px 12px; margin: 6px 0 12px; font-size: .92rem; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .estado.ok { background: var(--ok-bg); color: var(--ok); }
+  .estado.warn { background: var(--warn-bg); color: var(--warn); }
+  .estado.err { background: var(--err-bg); color: var(--err); }
+  .estado b { font-variant-numeric: tabular-nums; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px; margin: 12px 0; }
+  .card h2 { margin: 0 0 10px; font-size: 1rem; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .card h2 small { color: var(--muted); font-weight: 500; font-size: .8rem; font-variant-numeric: tabular-nums; }
+  label { display: block; font-size: .82rem; color: var(--muted); margin: 10px 0 4px; letter-spacing: .01em; }
+  input[type=text], select, textarea { width: 100%; font: 16px var(--f); color: var(--fg); background: var(--bg);
+    border: 1px solid var(--line); border-radius: 10px; padding: 11px 12px; }
+  textarea { min-height: 70px; resize: vertical; }
+  #siniestro { font-size: 1.25rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+  .recientes { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .chip { border: 1px solid var(--line); background: var(--bg); color: var(--fg); border-radius: 999px; padding: 5px 11px; font: 600 .82rem var(--f); }
+  .fila { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .fila.tres { grid-template-columns: 1fr 1fr 1fr; }
+  .btn { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 50px; border-radius: 12px; border: 1px solid var(--line);
+    background: var(--bg); color: var(--fg); font: 600 .98rem var(--f); text-align: center; padding: 8px; cursor: pointer; position: relative; overflow: hidden; }
+  .btn.principal { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+  .btn:disabled, .btn.off { opacity: .45; pointer-events: none; }
+  .btn input[type=file] { position: absolute; inset: 0; opacity: 0; font-size: 0; cursor: pointer; }
+  .btn:focus-within, .btn:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  button.link { background: none; border: 0; color: var(--accent); font: 600 .85rem var(--f); padding: 4px 0; cursor: pointer; }
+  .rec { display: flex; align-items: center; justify-content: space-between; gap: 10px; background: var(--soft); border-radius: 12px; padding: 10px 12px; margin-top: 8px; }
+  .rec .t { font-size: 1.5rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .punto { width: 12px; height: 12px; border-radius: 50%; background: var(--accent); display: inline-block; margin-right: 8px; animation: lat 1s infinite; }
+  @keyframes lat { 50% { opacity: .25; } }
+  @media (prefers-reduced-motion: reduce) { .punto { animation: none; } }
+  .tipos { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+  .tipos button { flex: 1 1 auto; min-height: 40px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); font: 600 .9rem var(--f); }
+  .tipos button[aria-pressed=true] { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+  .miniaturas { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 6px; margin-top: 10px; }
+  .miniaturas div { aspect-ratio: 1; border-radius: 8px; background: var(--bg) center/cover no-repeat; border: 1px solid var(--line); position: relative; max-width: 100%; }
+  .miniaturas div span { position: absolute; left: 3px; bottom: 3px; font-size: .62rem; background: rgba(0,0,0,.55); color: #fff; border-radius: 4px; padding: 0 4px; }
+  .ayuda { font-size: .8rem; color: var(--muted); margin: 8px 0 0; }
+  .aviso { background: var(--warn-bg); color: var(--warn); border-radius: 12px; padding: 12px; margin: 12px 0; font-size: .9rem; }
+  .toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(env(safe-area-inset-bottom, 0px) + 18px); background: var(--fg); color: var(--bg);
+    padding: 10px 16px; border-radius: 999px; font: 600 .9rem var(--f); max-width: calc(100% - 32px); text-align: center; z-index: 10; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Visita <span>Canaper</span></h1>
+  <div class="cuenta" id="cuenta"></div>
+</header>
+
+<div class="aviso" id="sinConfig" hidden>
+  Falta configurar la app: escribe el <b>Id. de aplicación</b> de Microsoft en <code>config.js</code> (ver la guía de publicación).
+  Mientras tanto puedes probarla: lo que añadas queda guardado en el iPhone y se enviará cuando esté configurada.
+</div>
+
+<div class="estado ok" id="estado"><span id="estadoTxt">Todo enviado</span><button class="link" id="btnEnviar" type="button" hidden>Enviar ahora</button></div>
+
+<section class="card">
+  <h2>Nº de siniestro</h2>
+  <input type="text" id="siniestro" inputmode="text" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="G3P26336084856">
+  <div class="recientes" id="recientes"></div>
+</section>
+
+<section class="card" id="bloqueAudio">
+  <h2>🎙 Grabación de la visita <small id="nAudio"></small></h2>
+  <div class="fila">
+    <button class="btn principal necesita" id="btnGrabar" type="button">● Grabar</button>
+    <label class="btn necesita" for="fAudio">Adjuntar grabación<input type="file" id="fAudio" accept="audio/*,.m4a,.mp3,.wav,.aac"></label>
+  </div>
+  <div class="rec" id="rec" hidden>
+    <div><span class="punto"></span><span class="t" id="recT">00:00</span></div>
+    <button class="btn principal" id="btnParar" type="button" style="min-height:42px;padding:6px 16px">■ Parar y guardar</button>
+  </div>
+  <p class="ayuda">Al grabar aquí, deja la pantalla encendida y no cambies de app. Para visitas largas, graba con <b>Notas de voz</b> y luego «Adjuntar grabación» (en Notas de voz: ⋯ › Guardar en Archivos).</p>
+</section>
+
+<section class="card">
+  <h2>📷 Fotografías <small id="nFotos"></small></h2>
+  <div class="fila">
+    <label class="btn principal necesita" for="fCamara">Cámara<input type="file" id="fCamara" accept="image/*" capture="environment"></label>
+    <label class="btn necesita" for="fGaleria">Galería<input type="file" id="fGaleria" accept="image/*" multiple></label>
+  </div>
+  <div class="miniaturas" id="mFotos"></div>
+</section>
+
+<section class="card">
+  <h2>📄 Documentos del asegurado <small id="nDocs"></small></h2>
+  <div class="tipos" id="tipos" role="group" aria-label="Tipo de documento">
+    <button type="button" aria-pressed="true" data-tipo="Factura">Factura</button>
+    <button type="button" aria-pressed="false" data-tipo="Presupuesto">Presupuesto</button>
+    <button type="button" aria-pressed="false" data-tipo="Denuncia">Denuncia</button>
+    <button type="button" aria-pressed="false" data-tipo="Otro">Otro</button>
+  </div>
+  <div class="fila tres">
+    <label class="btn principal necesita" for="dCamara">Cámara<input type="file" id="dCamara" accept="image/*" capture="environment"></label>
+    <label class="btn necesita" for="dGaleria">Galería<input type="file" id="dGaleria" accept="image/*" multiple></label>
+    <label class="btn necesita" for="dArchivo">PDF / archivo<input type="file" id="dArchivo" accept="application/pdf,image/*,.pdf,.doc,.docx" multiple></label>
+  </div>
+  <div class="miniaturas" id="mDocs"></div>
+</section>
+
+<section class="card">
+  <h2>🏠 Datos del riesgo <small id="nDatos"></small></h2>
+  <label for="rc">Referencia catastral</label>
+  <input type="text" id="rc" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="20 caracteres (14 si es el edificio)">
+  <label for="tipo">Tipo de riesgo</label><select id="tipo"></select>
+  <label for="uso">Uso</label><select id="uso"></select>
+  <label for="ocupacion">Ocupación</label><select id="ocupacion"></select>
+  <label for="calidad">Calidad</label><select id="calidad"></select>
+  <label for="conservacion">Estado de conservación</label><select id="conservacion"></select>
+  <label for="notas">Notas (se añaden a las circunstancias)</label><textarea id="notas" placeholder="Opcional"></textarea>
+  <div style="margin-top:12px"><button class="btn principal necesita" id="btnDatos" type="button" style="width:100%">Guardar datos del riesgo</button></div>
+</section>
+
+<div class="toast" id="toast" hidden></div>
+
+<script src="config.js"></script>
+<script>
+(() => {
+  "use strict";
+  const CFG = Object.assign({ clientId: "", carpeta: "VISITAS_MOVIL" }, window.CANAPER_CONFIG || {});
+  const AUTH = "https://login.microsoftonline.com/consumers/oauth2/v2.0";
+  const GRAPH = "https://graph.microsoft.com/v1.0";
+  const SCOPES = "Files.ReadWrite User.Read offline_access";
+  const REDIRECT = location.origin + location.pathname;
+  const $ = id => document.getElementById(id);
+
+  const LISTAS = {
+    tipo: ["", "PISO EN ALTURA EN EDIFICIO", "PISO EN ALTURA EN URBANIZACION", "PISO BAJO O ENTRESUELO", "CASA URBANA O RURAL ADOSADA",
+      "CHALET ADOSADO O PAREADO", "CHALET INDEPENDIENTE", "CASA DE CAMPO", "CASA RURAL AISLADA", "EDIFICIO DE VIVIENDAS",
+      "URBANIZACIÓN DE VIVIENDAS UNIFAMILIARES", "LOCAL EN PLANTA BAJA", "GARAJE", "NAVE INDUSTRIAL", "EDIFICACION INDEPENDIENTE"],
+    uso: ["", "VIVIENDA PRINCIPAL", "VIVIENDA SECUNDARIA", "VIVIENDA ARRENDADA A UN INQUILINO", "VIVIENDA CEDIDA PARA USO TURISTICO O VACACIONAL", "VIVIENDA SIN OCUPACION", "RESIDENCIA HABITUAL"],
+    ocupacion: ["", "PROPIETARIO", "INQUILINO"],
+    calidad: ["", "BAJA", "MEDIA", "ALTA", "LUJO"],
+    conservacion: ["", "DE NUEVO", "BUENO", "ACEPTABLE", "DEFICIENTE", "RUINOSO"]
+  };
+
+  // ---------- utilidades ----------
+  const ls = {
+    get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
+    del(k) { try { localStorage.removeItem(k); } catch (e) {} }
+  };
+  let toastT;
+  function toast(t) { const e = $("toast"); e.textContent = t; e.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => e.hidden = true, 2600); }
+  const dos = n => String(n).padStart(2, "0");
+  function sello() { const d = new Date(); return d.getFullYear() + "-" + dos(d.getMonth() + 1) + "-" + dos(d.getDate()) + " " + dos(d.getHours()) + "." + dos(d.getMinutes()) + "." + dos(d.getSeconds()); }
+  function b64url(bytes) { let s = ""; bytes.forEach(b => s += String.fromCharCode(b)); return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); }
+  function siniestro() { return $("siniestro").value.toUpperCase().replace(/\s+/g, "").replace(/[\\/:*?"<>|]/g, ""); }
+  function siniestroValido() { return siniestro().length >= 6; }
+
+  // ---------- cola en el iPhone (IndexedDB) ----------
+  let dbp;
+  function db() {
+    if (!dbp) dbp = new Promise((ok, ko) => {
+      const r = indexedDB.open("visita-canaper", 1);
+      r.onupgradeneeded = () => r.result.createObjectStore("cola", { keyPath: "id", autoIncrement: true });
+      r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error);
+    });
+    return dbp;
+  }
+  async function tx(modo, fn) {
+    const d = await db();
+    return new Promise((ok, ko) => {
+      const t = d.transaction("cola", modo); const s = t.objectStore("cola"); let res;
+      Promise.resolve(fn(s)).then(v => res = v);
+      t.oncomplete = () => ok(res); t.onerror = () => ko(t.error); t.onabort = () => ko(t.error);
+    });
+  }
+  const req = r => new Promise((ok, ko) => { r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error); });
+  const colaTodo = () => tx("readonly", s => req(s.getAll()));
+  const colaPoner = item => tx("readwrite", s => req(s.add(item)));
+  const colaQuitar = id => tx("readwrite", s => req(s.delete(id)));
+
+  // ---------- imagenes: girar segun el movil, reducir y pasar a JPG ----------
+  function cargarImagen(file) {
+    return new Promise((ok, ko) => {
+      const url = URL.createObjectURL(file); const img = new Image();
+      img.onload = () => ok({ img, url }); img.onerror = () => { URL.revokeObjectURL(url); ko(new Error("no es imagen")); };
+      img.src = url;
+    });
+  }
+  async function aJpeg(file, max) {
+    try {
+      const { img, url } = await cargarImagen(file);
+      const k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+      const c = document.createElement("canvas"); c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      const blob = await new Promise(r => c.toBlob(r, "image/jpeg", 0.85));
+      return blob || file;
+    } catch (e) { return file; }
+  }
+
+  // ---------- añadir a la visita ----------
+  let tipoDoc = "Factura";
+  const sesion = ls.get("sesion", {});   // contadores por siniestro: {SIN: {foto, doc, audio, datos}}
+  function contar(sin, clase) { sesion[sin] = sesion[sin] || {}; sesion[sin][clase] = (sesion[sin][clase] || 0) + 1; ls.set("sesion", sesion); pintarContadores(); }
+  function recordarSiniestro(sin) {
+    let r = ls.get("recientes", []).filter(x => x !== sin); r.unshift(sin); ls.set("recientes", r.slice(0, 6)); pintarRecientes();
+  }
+
+  async function anadir(files, clase) {
+    if (!siniestroValido()) { toast("Escribe primero el nº de siniestro"); $("siniestro").focus(); return; }
+    const sin = siniestro(); let n = 0;
+    for (const f of Array.from(files || [])) {
+      n++;
+      const esImg = /^image\//.test(f.type) || /\.(jpe?g|png|heic|heif|webp)$/i.test(f.name || "");
+      let blob = f, ext = ((f.name || "").match(/\.([a-z0-9]{2,5})$/i) || [, ""])[1].toLowerCase();
+      if (esImg) { blob = await aJpeg(f, 2400); if (blob !== f) ext = "jpg"; }
+      if (!ext) ext = clase === "audio" ? "m4a" : esImg ? "jpg" : "bin";
+      const base = sello() + (files.length > 1 ? "-" + n : "");
+      const ruta = clase === "foto" ? "fotos/foto " + base + "." + ext
+                 : clase === "doc" ? "documentos/" + tipoDoc + "/doc " + base + "." + ext
+                 : "grabacion " + base + "." + ext;
+      await colaPoner({ siniestro: sin, ruta, blob, clase, creado: Date.now(), reemplazar: false });
+      contar(sin, clase);
+      if (esImg) miniatura(clase === "foto" ? $("mFotos") : $("mDocs"), blob, clase === "doc" ? tipoDoc : "");
+    }
+    recordarSiniestro(sin);
+    toast(n === 1 ? "Añadido a la visita " + sin : n + " archivos añadidos a " + sin);
+    pintarEstado(); procesar();
+  }
+  function miniatura(cont, blob, etiqueta) {
+    const d = document.createElement("div"); d.style.backgroundImage = "url(" + URL.createObjectURL(blob) + ")";
+    if (etiqueta) { const s = document.createElement("span"); s.textContent = etiqueta; d.appendChild(s); }
+    cont.prepend(d);
+  }
+
+  // ---------- datos del riesgo ----------
+  function llenarListas() {
+    for (const k in LISTAS) {
+      const sel = $(k); sel.innerHTML = "";
+      LISTAS[k].forEach(v => { const o = document.createElement("option"); o.value = v; o.textContent = v || "(sin indicar)"; sel.appendChild(o); });
+    }
+  }
+  function cargarDatos() {
+    const d = ls.get("datos:" + siniestro(), {});
+    $("rc").value = d.rc || ""; $("notas").value = d.notas || "";
+    for (const k in LISTAS) $(k).value = d[k] || "";
+  }
+  async function guardarDatos() {
+    if (!siniestroValido()) { toast("Escribe primero el nº de siniestro"); return; }
+    const sin = siniestro();
+    const d = { rc: $("rc").value.toUpperCase().replace(/[^A-Z0-9]/g, ""), notas: $("notas").value.trim() };
+    for (const k in LISTAS) d[k] = $(k).value;
+    ls.set("datos:" + sin, d);
+    const texto = "REFCAT=" + d.rc + "\r\nTIPO=" + d.tipo + "\r\nUSO=" + d.uso + "\r\nOCUPACION=" + d.ocupacion +
+      "\r\nCALIDAD=" + d.calidad + "\r\nCONSERVACION=" + d.conservacion + "\r\nNOTAS=" + d.notas.replace(/\s*\n\s*/g, " / ") + "\r\n";
+    // solo vale el ultimo datos.txt de cada siniestro
+    for (const it of await colaTodo()) if (it.siniestro === sin && it.clase === "datos") await colaQuitar(it.id);
+    await colaPoner({ siniestro: sin, ruta: "datos.txt", blob: new Blob(["﻿" + texto], { type: "text/plain" }), clase: "datos", creado: Date.now(), reemplazar: true });
+    sesion[sin] = sesion[sin] || {}; sesion[sin].datos = 1; ls.set("sesion", sesion);
+    recordarSiniestro(sin); pintarContadores(); pintarEstado();
+    toast("Datos del riesgo guardados"); procesar();
+  }
+
+  // ---------- grabacion ----------
+  let rec = null, trozos = [], t0 = 0, reloj = null, wake = null;
+  async function grabar() {
+    if (!siniestroValido()) { toast("Escribe primero el nº de siniestro"); return; }
+    if (!navigator.mediaDevices || !window.MediaRecorder) { toast("Este navegador no puede grabar: usa «Adjuntar grabación»"); return; }
+    let stream;
+    try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
+    catch (e) { toast("Sin permiso para el micrófono"); return; }
+    const tipo = ["audio/mp4", "audio/aac", "audio/webm"].find(t => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t)) || "";
+    rec = new MediaRecorder(stream, tipo ? { mimeType: tipo } : undefined);
+    trozos = []; rec.ondataavailable = e => { if (e.data && e.data.size) trozos.push(e.data); };
+    rec.onstop = async () => {
+      stream.getTracks().forEach(t => t.stop());
+      clearInterval(reloj); $("rec").hidden = true; $("btnGrabar").hidden = false;
+      try { if (wake) await wake.release(); } catch (e) {}
+      const mime = rec.mimeType || tipo || "audio/mp4";
+      const ext = /webm/.test(mime) ? "webm" : "m4a";
+      const blob = new Blob(trozos, { type: mime });
+      rec = null;
+      if (blob.size > 0) await anadir([new File([blob], "grabacion." + ext, { type: mime })], "audio");
+    };
+    rec.start(5000);
+    t0 = Date.now(); $("recT").textContent = "00:00"; $("rec").hidden = false; $("btnGrabar").hidden = true;
+    reloj = setInterval(() => { const s = Math.floor((Date.now() - t0) / 1000); $("recT").textContent = dos(Math.floor(s / 60)) + ":" + dos(s % 60); }, 500);
+    try { wake = await navigator.wakeLock.request("screen"); } catch (e) { wake = null; }
+  }
+  function parar() { if (rec && rec.state !== "inactive") rec.stop(); }
+
+  // ---------- inicio de sesion con Microsoft (OAuth con PKCE, sin librerias) ----------
+  const tok = () => ls.get("tok", null);
+  async function entrar() {
+    if (!CFG.clientId) { $("sinConfig").hidden = false; toast("Falta el Id. de aplicación en config.js"); return; }
+    const v = b64url(crypto.getRandomValues(new Uint8Array(32)));
+    const ch = b64url(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(v))));
+    const st = b64url(crypto.getRandomValues(new Uint8Array(16)));
+    ls.set("pkce", { v, st, sin: $("siniestro").value });
+    const p = new URLSearchParams({ client_id: CFG.clientId, response_type: "code", redirect_uri: REDIRECT, scope: SCOPES,
+      code_challenge: ch, code_challenge_method: "S256", state: st, response_mode: "query" });
+    location.assign(AUTH + "/authorize?" + p);
+  }
+  async function pedirToken(params) {
+    const r = await fetch(AUTH + "/token", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams(Object.assign({ client_id: CFG.clientId, scope: SCOPES }, params)) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || !j.access_token) throw new Error(j.error_description || j.error || ("HTTP " + r.status));
+    const t = { a: j.access_token, r: j.refresh_token || (tok() || {}).r, exp: Date.now() + (j.expires_in - 120) * 1000, nombre: (tok() || {}).nombre || "" };
+    ls.set("tok", t);
+    return t;
+  }
+  async function volverDeMicrosoft() {
+    const q = new URLSearchParams(location.search);
+    if (!q.get("code") && !q.get("error")) return;
+    const p = ls.get("pkce", null); ls.del("pkce");
+    history.replaceState(null, "", location.pathname);
+    if (p && p.sin) $("siniestro").value = p.sin;
+    if (q.get("error")) { toast("No se pudo entrar: " + (q.get("error_description") || q.get("error"))); return; }
+    if (!p || p.st !== q.get("state")) { toast("Inicio de sesión no válido, vuelve a intentarlo"); return; }
+    try {
+      await pedirToken({ grant_type: "authorization_code", code: q.get("code"), redirect_uri: REDIRECT, code_verifier: p.v });
+      try {
+        const yo = await (await fetch(GRAPH + "/me", { headers: { Authorization: "Bearer " + tok().a } })).json();
+        const t = tok(); t.nombre = yo.displayName || yo.userPrincipalName || ""; ls.set("tok", t);
+      } catch (e) {}
+      toast("Conectado con OneDrive");
+    } catch (e) { toast("No se pudo entrar: " + e.message); }
+  }
+  async function token() {
+    const t = tok(); if (!t) return null;
+    if (Date.now() < t.exp) return t.a;
+    if (!t.r) return null;
+    try { return (await pedirToken({ grant_type: "refresh_token", refresh_token: t.r })).a; }
+    catch (e) { if (navigator.onLine) ls.del("tok"); return null; }   // sesion caducada: hay que volver a entrar
+  }
+  function salir() { ls.del("tok"); pintarCuenta(); pintarEstado(); toast("Sesión cerrada"); }
+
+  // ---------- subir a OneDrive ----------
+  const rutaGraph = (sin, ruta) => [CFG.carpeta, sin].concat(ruta.split("/")).map(encodeURIComponent).join("/");
+  async function subir(it, tk) {
+    const conflicto = it.reemplazar ? "replace" : "rename";
+    const destino = GRAPH + "/me/drive/root:/" + rutaGraph(it.siniestro, it.ruta);
+    if (it.blob.size <= 4 * 1024 * 1024) {
+      const r = await fetch(destino + ":/content?@microsoft.graph.conflictBehavior=" + conflicto,
+        { method: "PUT", headers: { Authorization: "Bearer " + tk, "Content-Type": it.blob.type || "application/octet-stream" }, body: it.blob });
+      if (!r.ok) throw Object.assign(new Error("HTTP " + r.status), { status: r.status });
+      return;
+    }
+    const s = await fetch(destino + ":/createUploadSession", { method: "POST", headers: { Authorization: "Bearer " + tk, "Content-Type": "application/json" },
+      body: JSON.stringify({ item: { "@microsoft.graph.conflictBehavior": conflicto } }) });
+    if (!s.ok) throw Object.assign(new Error("HTTP " + s.status), { status: s.status });
+    const url = (await s.json()).uploadUrl, total = it.blob.size, trozo = 320 * 1024 * 10;
+    for (let i = 0; i < total; i += trozo) {
+      const fin = Math.min(i + trozo, total);
+      const r = await fetch(url, { method: "PUT", headers: { "Content-Range": "bytes " + i + "-" + (fin - 1) + "/" + total }, body: it.blob.slice(i, fin) });
+      if (!r.ok && r.status !== 202) throw Object.assign(new Error("HTTP " + r.status), { status: r.status });
+    }
+  }
+  let procesando = false;
+  async function procesar() {
+    if (procesando || !navigator.onLine || !CFG.clientId) { pintarEstado(); return; }
+    procesando = true;
+    try {
+      let items = (await colaTodo()).sort((a, b) => a.id - b.id), hechos = 0;
+      for (const it of items) {
+        let tk = await token();
+        if (!tk) break;
+        pintarEstado("Enviando " + (hechos + 1) + " de " + items.length + "…");
+        try { await subir(it, tk); }
+        catch (e) {
+          if (e.status === 401) { const t = tok(); if (t) { t.exp = 0; ls.set("tok", t); } tk = await token(); if (!tk) break; await subir(it, tk); }
+          else throw e;
+        }
+        await colaQuitar(it.id); hechos++;
+      }
+      if (hechos) toast(hechos === 1 ? "1 archivo enviado a OneDrive" : hechos + " archivos enviados a OneDrive");
+    } catch (e) { pintarEstado(null, "Error al enviar (" + e.message + "). Se reintentará."); procesando = false; return; }
+    procesando = false; pintarEstado();
+  }
+
+  // ---------- pantalla ----------
+  function pintarCuenta() {
+    const c = $("cuenta"); c.innerHTML = "";
+    const t = tok();
+    const linea = document.createElement("div");
+    linea.textContent = t ? (t.nombre ? t.nombre : "Conectado") : "Sin conectar a OneDrive";
+    c.appendChild(linea);
+    const b = document.createElement("button"); b.className = "link"; b.type = "button";
+    b.textContent = t ? "Salir" : "Entrar con Microsoft";
+    b.onclick = t ? salir : entrar; c.appendChild(b);
+  }
+  async function pintarEstado(enCurso, error) {
+    const n = (await colaTodo().catch(() => [])).length, e = $("estado");
+    $("btnEnviar").hidden = true;
+    if (error) { e.className = "estado err"; $("estadoTxt").textContent = error; $("btnEnviar").hidden = false; return; }
+    if (enCurso) { e.className = "estado warn"; $("estadoTxt").textContent = enCurso; return; }
+    if (n === 0) { e.className = "estado ok"; $("estadoTxt").textContent = "Todo enviado a OneDrive"; return; }
+    e.className = "estado warn";
+    const motivo = !CFG.clientId ? "falta configurar la app" : !navigator.onLine ? "sin conexión: se enviarán al volver la cobertura" : !tok() ? "entra con Microsoft para enviarlos" : "pendientes de enviar";
+    $("estadoTxt").innerHTML = ""; const b = document.createElement("b"); b.textContent = n; $("estadoTxt").append(b, " " + (n === 1 ? "archivo" : "archivos") + " en el iPhone · " + motivo);
+    $("btnEnviar").hidden = !(navigator.onLine && CFG.clientId);
+    $("btnEnviar").textContent = tok() ? "Enviar ahora" : "Entrar";
+  }
+  function pintarContadores() {
+    const s = sesion[siniestro()] || {};
+    $("nAudio").textContent = s.audio ? s.audio + " añadida" + (s.audio > 1 ? "s" : "") : "";
+    $("nFotos").textContent = s.foto ? s.foto + " añadida" + (s.foto > 1 ? "s" : "") : "";
+    $("nDocs").textContent = s.doc ? s.doc + " añadido" + (s.doc > 1 ? "s" : "") : "";
+    $("nDatos").textContent = s.datos ? "guardados" : "";
+    const ok = siniestroValido();
+    document.querySelectorAll(".necesita").forEach(b => b.classList.toggle("off", !ok));
+  }
+  function pintarRecientes() {
+    const c = $("recientes"); c.innerHTML = "";
+    ls.get("recientes", []).forEach(s => {
+      const b = document.createElement("button"); b.className = "chip"; b.type = "button"; b.textContent = s;
+      b.onclick = () => { $("siniestro").value = s; alCambiarSiniestro(); }; c.appendChild(b);
+    });
+  }
+  function alCambiarSiniestro() {
+    ls.set("ultimo", $("siniestro").value);
+    $("mFotos").innerHTML = ""; $("mDocs").innerHTML = "";
+    cargarDatos(); pintarContadores();
+  }
+
+  // ---------- arranque ----------
+  llenarListas();
+  $("siniestro").value = ls.get("ultimo", "");
+  $("siniestro").addEventListener("input", alCambiarSiniestro);
+  $("siniestro").addEventListener("change", () => { $("siniestro").value = siniestro(); alCambiarSiniestro(); });
+  $("fCamara").addEventListener("change", e => { anadir(e.target.files, "foto"); e.target.value = ""; });
+  $("fGaleria").addEventListener("change", e => { anadir(e.target.files, "foto"); e.target.value = ""; });
+  $("dCamara").addEventListener("change", e => { anadir(e.target.files, "doc"); e.target.value = ""; });
+  $("dGaleria").addEventListener("change", e => { anadir(e.target.files, "doc"); e.target.value = ""; });
+  $("dArchivo").addEventListener("change", e => { anadir(e.target.files, "doc"); e.target.value = ""; });
+  $("fAudio").addEventListener("change", e => { anadir(e.target.files, "audio"); e.target.value = ""; });
+  $("btnGrabar").addEventListener("click", grabar);
+  $("btnParar").addEventListener("click", parar);
+  $("btnDatos").addEventListener("click", guardarDatos);
+  $("btnEnviar").addEventListener("click", () => tok() ? procesar() : entrar());
+  document.querySelectorAll("#tipos button").forEach(b => b.addEventListener("click", () => {
+    tipoDoc = b.dataset.tipo; document.querySelectorAll("#tipos button").forEach(x => x.setAttribute("aria-pressed", x === b ? "true" : "false"));
+  }));
+  window.addEventListener("online", () => procesar());
+  window.addEventListener("offline", () => pintarEstado());
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") procesar();
+    else if (rec) toast("La grabación puede pararse si sales de la app");
+  });
+  setInterval(() => { if (document.visibilityState === "visible") procesar(); }, 60000);
+  if (!CFG.clientId) $("sinConfig").hidden = false;
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+  volverDeMicrosoft().then(() => { alCambiarSiniestro(); pintarRecientes(); pintarCuenta(); procesar(); });
+
+  // para pruebas desde el ordenador
+  window.Visita = { anadir, colaTodo, guardarDatos, procesar };
+})();
+</script>
+</body>
+</html>
