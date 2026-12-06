@@ -58,7 +58,6 @@
     border: 1px solid var(--line); border-radius: 10px; padding: 11px 12px; }
   textarea { min-height: 70px; resize: vertical; }
   #siniestro { font-size: 1.25rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
-  .recientes { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
   .chip { border: 1px solid var(--line); background: var(--bg); color: var(--fg); border-radius: 999px; padding: 5px 11px; font: 600 .82rem var(--f); }
   .fila { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .fila.tres { grid-template-columns: 1fr 1fr 1fr; }
@@ -108,7 +107,6 @@
     <button type="button" class="vaciar" id="btnVaciar" aria-label="Vaciar el nº de siniestro" title="Vaciar" hidden>✕</button>
     <button type="button" class="pegar" id="btnPegar" aria-label="Pegar el nº de siniestro copiado">Pegar</button>
   </div>
-  <div class="recientes" id="recientes"></div>
 </section>
 
 <section class="card" id="bloqueAudio">
@@ -246,9 +244,7 @@
   let tipoDoc = "Factura";
   const sesion = ls.get("sesion", {});   // contadores por siniestro: {SIN: {foto, doc, audio, datos}}
   function contar(sin, clase) { sesion[sin] = sesion[sin] || {}; sesion[sin][clase] = (sesion[sin][clase] || 0) + 1; ls.set("sesion", sesion); pintarContadores(); }
-  function recordarSiniestro(sin) {
-    let r = ls.get("recientes", []).filter(x => x !== sin); r.unshift(sin); ls.set("recientes", r.slice(0, 6)); pintarRecientes();
-  }
+  function recordarSiniestro(sin) { }   // ya no se muestran siniestros recientes bajo el cuadro (decisión del usuario)
 
   async function anadir(files, clase) {
     if (!siniestroValido()) { toast("Escribe primero el nº de siniestro"); $("siniestro").focus(); return; }
@@ -456,13 +452,6 @@
     const ok = siniestroValido();
     document.querySelectorAll(".necesita").forEach(b => b.classList.toggle("off", !ok));
   }
-  function pintarRecientes() {
-    const c = $("recientes"); c.innerHTML = "";
-    ls.get("recientes", []).forEach(s => {
-      const b = document.createElement("button"); b.className = "chip"; b.type = "button"; b.textContent = s;
-      b.onclick = () => { $("siniestro").value = s; alCambiarSiniestro(); }; c.appendChild(b);
-    });
-  }
   function alCambiarSiniestro() {
     $("btnVaciar").hidden = !$("siniestro").value;
     $("btnPegar").hidden = !!$("siniestro").value;
@@ -472,9 +461,9 @@
 
   // ---------- arranque ----------
   llenarListas();
-  // al abrir la app el nº de siniestro empieza vacío (los recientes quedan debajo para un toque)
+  // al abrir la app el nº de siniestro empieza vacío
   $("siniestro").value = "";
-  ls.del("ultimo");
+  ls.del("ultimo"); ls.del("recientes");
   $("siniestro").addEventListener("input", alCambiarSiniestro);
   $("btnVaciar").addEventListener("click", () => {
     if (rec) { toast("Para la grabación antes de cambiar de siniestro"); return; }
@@ -521,7 +510,7 @@
   if (!CFG.clientId) $("sinConfig").hidden = false;
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
-  volverDeMicrosoft().then(() => { alCambiarSiniestro(); pintarRecientes(); pintarCuenta(); procesar(); });
+  volverDeMicrosoft().then(() => { alCambiarSiniestro(); pintarCuenta(); procesar(); });
 
   // para pruebas desde el ordenador
   window.Visita = { anadir, colaTodo, guardarDatos, procesar };
