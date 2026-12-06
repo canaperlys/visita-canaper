@@ -1,8 +1,8 @@
 // Service worker: guarda la app en el iPhone para que abra sin cobertura.
 // Siempre intenta primero la version de internet (asi recibe los cambios de config.js e index.html);
 // solo si no hay conexion usa la copia guardada. No toca las llamadas a Microsoft ni a OneDrive.
-const CACHE = "visita-canaper-v2";
-const ARCHIVOS = ["./", "index.html", "config.js", "manifest.webmanifest", "icon-192.png", "icon-512.png", "apple-touch-icon.png"];
+const CACHE = "visita-canaper-v3";
+const ARCHIVOS = ["./", "index.html", "config.js", "manifest.webmanifest", "icon-192.png", "icon-512.png", "apple-touch-icon.png", "logo.png"];
 
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ARCHIVOS.map(a => new Request(a, { cache: "reload" })))).then(() => self.skipWaiting()));
